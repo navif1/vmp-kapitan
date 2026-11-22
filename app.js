@@ -45,9 +45,38 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(forceCommit = false) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  syncProgressToGitHub(forceCommit);
 }
+
+async function syncProgressToGitHub(forceCommit = false) {
+  const badge = document.getElementById("github-sync-badge");
+  try {
+    if (badge && forceCommit) {
+      badge.textContent = "⏳ GitHub: Ukládám commit...";
+    }
+    const res = await fetch(`/api/save-progress${forceCommit ? "?commit=1" : ""}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state, null, 2)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (badge) {
+        badge.textContent = data.committed
+          ? `☁️ GitHub Commit: ${data.timestamp}`
+          : `☁️ GitHub Sync: ${data.timestamp}`;
+      }
+    }
+  } catch (e) {
+    // Při otevření napřímo přes file:// bez serveru zůstává uloženo v localStorage
+  }
+}
+
+window.forceGitHubCommit = function() {
+  saveState(true);
+};
 
 function getAllQuestions(ignoreFilter = false) {
   const all = [...window.VMP_QUESTIONS, ...(state.customQuestions || [])];
@@ -1065,6 +1094,7 @@ window.nextQuestion = function() {
 
 function finishSession() {
   if (currentSession.examTimerInterval) clearInterval(currentSession.examTimerInterval);
+  saveState(true);
 
   const isExam = currentSession.mode === "exam";
   const total = currentSession.queue.length;

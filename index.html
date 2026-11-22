@@ -36,12 +36,15 @@
         </div>
       </div>
 
-      <!-- Přepínače oficiálních kategorií SPS (M, S, C) a Zvýrazňovače -->
+      <!-- Přepínače oficiálních kategorií SPS (M, S, C), Zvýrazňovače a GitHub Auto-Commit -->
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="cat-btn-M" onclick="toggleCategoryFilter('M')">Kat. M (407)</button>
         <button id="cat-btn-S" onclick="toggleCategoryFilter('S')">Kat. S (170)</button>
         <button id="cat-btn-C" onclick="toggleCategoryFilter('C')">Kat. C (215)</button>
         <button id="btn-toggle-highlight" onclick="toggleTriggerHighlight()" title="Zapíná/vypíná nápovědu klíčových slov před zodpovězením (pouze v tréninku, u zkoušky vždy vypnuto)"></button>
+        <button id="github-sync-badge" onclick="forceGitHubCommit()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition" title="Kliknutím okamžitě uložíš a odešleš aktuální stav jako commit na GitHub (navif1/vmp-kapitan)">
+          ☁️ GitHub: Auto-commit ZAP
+        </button>
       </div>
     </div>
 
@@ -343,8 +346,8 @@
 
   </main>
 
-  <script src="tricks.js?v=9"></script>
-  <script src="questions.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="tricks.js?v=10"></script>
+  <script src="questions.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
