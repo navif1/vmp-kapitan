@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VMP Kapitán | Kompletních 792 otázek SPS (M, S, C) + Tvrdej Bob Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Horní navigační lišta -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-xl shadow-lg shadow-sky-500/20">
+          ⚓
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight text-white flex items-center gap-2">
+            VMP Kapitán
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
+              792 oficiálních otázek SPS
+            </span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+              + Tvrdej Bob Engine
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">Kompletní databáze SPS: M (407), S (170), C (215) • 15 okruhů • Individuální křivka učení</p>
+        </div>
+      </div>
+
+      <!-- Přepínače oficiálních kategorií SPS (M, S, C) a Zvýrazňovače -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="cat-btn-M" onclick="toggleCategoryFilter('M')">Kat. M (407)</button>
+        <button id="cat-btn-S" onclick="toggleCategoryFilter('S')">Kat. S (170)</button>
+        <button id="cat-btn-C" onclick="toggleCategoryFilter('C')">Kat. C (215)</button>
+        <button id="btn-toggle-highlight" onclick="toggleTriggerHighlight()" title="Zapíná/vypíná nápovědu klíčových slov před zodpovězením (pouze v tréninku, u zkoušky vždy vypnuto)"></button>
+      </div>
+    </div>
+
+    <!-- Hlavní záložky -->
+    <div class="max-w-6xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold bg-sky-500 text-white shadow-lg shadow-sky-500/25 transition shrink-0">
+        📊 Přehled & Plán
+      </button>
+      <button data-tab="categories" onclick="switchTab('categories')" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+        📖 Čtení otázek podle kategorií (792)
+      </button>
+      <button data-tab="trainer" onclick="startSession('adaptive')" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+        🧠 Chytrý trénink
+      </button>
+      <button data-tab="exam" onclick="startSession('exam')" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+        ⏱️ Simulace zkoušky SPS (bez nápověd)
+      </button>
+      <button data-tab="tricks" onclick="switchTab('tricks')" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+        💡 Katalog fíglů (38)
+      </button>
+      <button data-tab="curve" onclick="switchTab('curve')" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+        📈 Křivka učení
+      </button>
+    </div>
+  </header>
+
+  <!-- Hlavní obsah -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 1. DASHBOARD ==================== -->
+    <section id="view-dashboard" class="tab-view space-y-6">
+
+      <!-- Metriky připravenosti -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
+          <div class="text-xs font-semibold text-slate-400 uppercase">Index připravenosti SPS</div>
+          <div id="stat-readiness" class="text-3xl font-extrabold text-sky-400 mt-1">0 %</div>
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-3">
+            <div id="stat-readiness-bar" class="bg-sky-400 h-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Vypočteno podle míry udržení v paměti</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
+          <div class="text-xs font-semibold text-slate-400 uppercase">Zafixované / Lehké</div>
+          <div id="stat-mastered" class="text-3xl font-extrabold text-emerald-400 mt-1">0 / 792</div>
+          <p class="text-xs text-slate-400 mt-3">Dlouhodobá paměť nebo označeno „Lehká“</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
+          <div class="text-xs font-semibold text-slate-400 uppercase">Obtížné / WTF &amp; Chybové</div>
+          <div class="flex items-baseline gap-3 mt-1">
+            <span id="stat-learning" class="text-3xl font-extrabold text-amber-400">0</span>
+            <span class="text-slate-500">/</span>
+            <span id="stat-critical" class="text-3xl font-extrabold text-rose-400">0</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-3">Prioritní otázky pro dnešní opakování</p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slate-800/80 border border-slate-700/80">
+          <div class="text-xs font-semibold text-slate-400 uppercase">Moje štítky (Lehká / Obtížná / WTF)</div>
+          <div id="stat-impressions-summary" class="flex items-center gap-3 mt-2 text-sm font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🟢 0</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">🟠 0</span>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30">🤯 0</span>
+          </div>
+          <button onclick="startSession('wtf_hard')" class="mt-3 text-xs text-rose-300 hover:text-rose-200 font-semibold underline">
+            ▶ Drilovat jen Obtížné + WTF otázky
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Hlavní tréninkové režimy -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button onclick="switchTab('categories')" class="text-left p-5 rounded-2xl bg-gradient-to-br from-purple-500/20 to-indigo-600/10 border-2 border-purple-500/50 hover:border-purple-400 transition group">
+          <div class="text-2xl mb-2">📖</div>
+          <h3 class="font-bold text-white text-base group-hover:text-purple-300">Čtení otázek podle kategorií</h3>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Procházej všech 792 otázek se správnými odpovědmi a označuj si je checkboxy <strong>Lehká</strong>, <strong>Obtížná</strong> a <strong>WTF</strong>.
+          </p>
+        </button>
+
+        <button onclick="startSession('adaptive')" class="text-left p-5 rounded-2xl bg-gradient-to-br from-sky-500/20 to-blue-600/10 border-2 border-sky-500/50 hover:border-sky-400 transition group">
+          <div class="text-2xl mb-2">🧠</div>
+          <h3 class="font-bold text-white text-base group-hover:text-sky-300">Chytrý adaptivní trénink</h3>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Algoritmus vybírá otázky podle tvé křivky zapomínání a upřednostňuje otázky označené jako <strong>Obtížná</strong> a <strong>WTF</strong>.
+          </p>
+        </button>
+
+        <button onclick="startSession('exam')" class="text-left p-5 rounded-2xl bg-slate-800/80 border border-slate-700 hover:border-emerald-400/60 transition group">
+          <div class="text-2xl mb-2">⏱️</div>
+          <h3 class="font-bold text-white text-base group-hover:text-emerald-300">Zkouška SPS nanečisto</h3>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Čistá simulace ostrého testu (M: 35 ot., S: 14 ot., C: 28 ot.) s časomírou a <strong>zcela bez nápověd a fíglů</strong>.
+          </p>
+        </button>
+
+        <button onclick="startSession('wtf_hard')" class="text-left p-5 rounded-2xl bg-slate-800/80 border border-slate-700 hover:border-rose-400/60 transition group">
+          <div class="text-2xl mb-2">🤯</div>
+          <h3 class="font-bold text-white text-base group-hover:text-rose-300">Dril: Obtížné + WTF + Chyby</h3>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Intenzivní trénink čistě těch otázek, které jsi při čtení označil jako <strong>Obtížná / WTF</strong> nebo v nich chyboval.
+          </p>
+        </button>
+      </div>
+
+      <!-- Zvládnutí jednotlivých témat -->
+      <div class="bg-slate-800/50 border border-slate-800 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Zvládnutí všech 15 oficiálních okruhů SPS podle křivky učení</h2>
+            <p class="text-xs text-slate-400">Kliknutím na libovolný okruh rovnou spustíš trénink otázek pouze z daného okruhu</p>
+          </div>
+          <button onclick="resetAllProgress()" class="text-xs text-slate-400 hover:text-rose-400 underline">
+            Resetovat progres
+          </button>
+        </div>
+        <div id="topics-breakdown" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 2. ČTENÍ VŠECH 792 OTÁZEK PODLE KATEGORIÍ + CHECKBOXY ==================== -->
+    <section id="view-categories" class="tab-view hidden space-y-6">
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">📖 Čtení všech 792 otázek podle kategorií + hodnocení obtížnosti</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Procházej otázky se správnými odpovědmi a zaškrtávej si u nich svůj dojem: <strong class="text-emerald-300">☑ Lehká</strong>, <strong class="text-amber-300">☑ Obtížná</strong> nebo <strong class="text-rose-300">☑ WTF</strong>. Křivka učení se tomu okamžitě přizpůsobí!
+            </p>
+          </div>
+
+          <!-- Počítadlo zaškrtnutých dojmů + tlačítko pro trénink Obtížných a WTF -->
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div id="reader-impression-counts" class="flex items-center gap-1.5 text-xs font-bold"></div>
+            <button onclick="startSession('wtf_hard')" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-xs shadow transition">
+              🤯 Trénovat Obtížné + WTF
+            </button>
+          </div>
+        </div>
+
+        <!-- Ovládací panel čtecího režimu a filtrů -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-700/80">
+          <input
+            id="questions-search-input"
+            type="text"
+            oninput="renderCategoriesBrowser()"
+            placeholder="Hledat v 792 otázkách (např. komora, Bóra...)"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
+          />
+
+          <!-- Filtr podle tvého checkboxu (Lehká / Obtížná / WTF) -->
+          <select id="questions-impression-filter" onchange="renderCategoriesBrowser()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+            <option value="ALL">Všechny podle dojmu (792)</option>
+            <option value="wtf">🤯 Jen označené jako: WTF</option>
+            <option value="hard">🟠 Jen označené jako: Obtížná</option>
+            <option value="wtf_or_hard">🔥 Obtížná + WTF dohromady</option>
+            <option value="easy">🟢 Jen označené jako: Lehká</option>
+            <option value="unmarked">⚪ Dosud neoznačené otázky</option>
+          </select>
+
+          <!-- Filtr podle fíglu / obrázku -->
+          <select id="questions-trick-filter" onchange="renderCategoriesBrowser()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+            <option value="ALL">Všechny typy otázek</option>
+            <option value="WITH_TRICK">💡 Jen otázky s fíglem (103)</option>
+            <option value="WITH_IMAGE">🖼️ Jen otázky s obrázkem (237)</option>
+            <option value="NO_TRICK">🎯 Otázky bez fíglu</option>
+          </select>
+
+          <!-- Přepínač: Zobrazit jen správnou odpověď vs. Všechny A/B/C -->
+          <button
+            id="btn-toggle-only-correct"
+            onclick="toggleReaderOnlyCorrect()"
+            class="px-3.5 py-2 rounded-xl border text-xs font-bold transition"
+          ></button>
+        </div>
+
+        <!-- Karty kategorií (Vše + M + S + C) -->
+        <div id="category-selector-cards" class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-5"></div>
+
+        <!-- Rychlý filtr okruhů (15 okruhů SPS) -->
+        <div id="topic-selector-pills" class="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-slate-700/80"></div>
+      </div>
+
+      <!-- Seznam okruhů a otázek ve vybrané kategorii -->
+      <div id="category-questions-list" class="space-y-6"></div>
+    </section>
+
+    <!-- ==================== 3. TRENAŽÉR OTÁZEK & SIMULÁTOR ZKOUŠKY ==================== -->
+    <section id="view-trainer" class="tab-view hidden max-w-3xl mx-auto space-y-4">
+      <!-- Přepínač typu ostré zkoušky (zobrazuje se pouze v režimu Simulace zkoušky SPS) -->
+      <div id="exam-type-selector" class="hidden bg-slate-900/90 border border-emerald-500/40 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔒</span>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Režim ostré zkoušky SPS (Bez fíglů a nápověd)</div>
+            <div class="text-xs text-slate-400">Žádné zvýrazňování klíčových slov ani nápovědy během testu.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="startExamForCategory('M')" id="exam-cat-btn-M" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">Test M (35 ot. / 30 min)</button>
+          <button onclick="startExamForCategory('S')" id="exam-cat-btn-S" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Test S (14 ot. / 10 min)</button>
+          <button onclick="startExamForCategory('C')" id="exam-cat-btn-C" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Test C (28 ot. / 25 min)</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700/80 px-4 py-3 rounded-xl">
+        <div id="trainer-mode-title" class="text-sm font-bold text-sky-300">Trénink</div>
+        <div class="flex items-center gap-3">
+          <div id="exam-timer-badge" class="hidden px-3 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-mono text-xs font-bold">
+            ⏳ <span id="exam-timer-text">30:00</span>
+          </div>
+          <span id="trainer-progress-text" class="text-xs font-semibold text-slate-300">Otázka 1 z 20</span>
+        </div>
+      </div>
+
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+        <div id="trainer-progress-bar" class="bg-sky-500 h-full transition-all duration-300" style="width: 10%"></div>
+      </div>
+
+      <div id="question-card-container"></div>
+    </section>
+
+    <!-- ==================== 4. KATALOG FÍGLŮ (TVRDEJ BOB ENGINE) ==================== -->
+    <section id="view-tricks" class="tab-view hidden space-y-6">
+      <div class="bg-gradient-to-r from-amber-500/15 via-slate-800 to-slate-800 border border-amber-500/30 rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+              💡 Kompletní databáze fíglů a mnemotechnických zkratek (VMP M + C)
+            </h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Každý fígl je pevně spárován pouze s ověřenými ID otázek SPS – žádné falešné spouštění u odvozených slov!
+            </p>
+          </div>
+          <input
+            id="trick-search-input"
+            type="text"
+            oninput="onTrickSearch(this.value)"
+            placeholder="Hledat fígl (např. balón, remorkér, bóra...)"
+            class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 w-full md:w-72"
+          />
+        </div>
+
+        <div id="tricks-category-pills" class="flex flex-wrap gap-2 mt-4"></div>
+      </div>
+
+      <div id="tricks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Formulář pro přidání vlastního fíglu z NotebookLM -->
+      <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-6">
+        <h3 class="text-base font-bold text-white mb-1">➕ Přidat další fígl nebo poznámku z NotebookLM</h3>
+        <p class="text-xs text-slate-400 mb-4">Zadej ID otázek (např. M-15, C-42) nebo klíčová slova.</p>
+        <form onsubmit="addNewCustomTrick(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input id="new-trick-title" required placeholder="Název fíglu (např. Zelená bóje vlevo)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+          <select id="new-trick-category" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+            <option value="Chytáky v textu (M)">Chytáky v textu (M)</option>
+            <option value="Denní znaky a světla">Denní znaky a světla</option>
+            <option value="Zvukové signály">Zvukové signály</option>
+            <option value="Bóje, mosty a znaky">Bóje, mosty a znaky</option>
+            <option value="Moře a navigace (C)">Moře a navigace (C)</option>
+          </select>
+          <input id="new-trick-rule" required placeholder="Jak přesně pomůcka zní..." class="md:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+          <input id="new-trick-keywords" placeholder="Přesná ID otázek nebo fráze oddělené čárkou (např. M-334, M-335)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+            Uložit fígl
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 5. KŘIVKA UČENÍ A DATABÁZE OTÁZEK ==================== -->
+    <section id="view-curve" class="tab-view hidden space-y-4">
+      <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6">
+        <h2 class="text-lg font-bold text-white mb-1">📈 Stav individuální křivky učení (792 otázek SPS)</h2>
+        <p class="text-xs text-slate-400 mb-4">
+          Přehled všech otázek včetně tvého hodnocení (Lehká / Obtížná / WTF), stavu v paměti a reakčního času.
+        </p>
+        <div class="overflow-x-auto max-h-[650px]">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-900">
+              <tr class="border-b border-slate-700 text-xs uppercase text-slate-400">
+                <th class="py-2.5 px-3">Kód SPS</th>
+                <th class="py-2.5 px-3">Okruh</th>
+                <th class="py-2.5 px-3">Znění otázky</th>
+                <th class="py-2.5 px-3">Tvůj dojem</th>
+                <th class="py-2.5 px-3">Stav v paměti</th>
+                <th class="py-2.5 px-3">Vybavení</th>
+                <th class="py-2.5 px-3">Prům. čas</th>
+              </tr>
+            </thead>
+            <tbody id="curve-questions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="tricks.js?v=9"></script>
+  <script src="questions.js?v=9"></script>
+  <script src="app.js?v=9"></script>
+</body>
+</html>
