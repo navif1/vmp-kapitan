@@ -45,12 +45,17 @@ function loadState() {
   }
 }
 
+function isLocalDevServer() {
+  return location.hostname === "localhost" || location.hostname === "127.0.0.1";
+}
+
 function saveState(forceCommit = false) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   syncProgressToGitHub(forceCommit);
 }
 
 async function syncProgressToGitHub(forceCommit = false) {
+  if (!isLocalDevServer()) return;
   const badge = document.getElementById("github-sync-badge");
   try {
     if (badge && forceCommit) {
@@ -1374,6 +1379,10 @@ function updateSettingsUI() {
         ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40"
         : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
     }
+  }
+  const syncBadge = document.getElementById("github-sync-badge");
+  if (syncBadge && !isLocalDevServer()) {
+    syncBadge.classList.add("hidden");
   }
 }
 

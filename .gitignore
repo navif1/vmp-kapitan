@@ -1,0 +1,22 @@
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+
+# Local progress & data
+progress.json
+data/
+
+# Dependencies & build archives
+node_modules/
+*.tar
+*.tar.gz
+*.zip
+
+# Backups & logs
+*.bak
+*.bak.*
+*.log
+.DS_Store
+Thumbs.db
