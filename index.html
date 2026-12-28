@@ -42,6 +42,13 @@
         <button id="cat-btn-S" onclick="toggleCategoryFilter('S')">Kat. S (170)</button>
         <button id="cat-btn-C" onclick="toggleCategoryFilter('C')">Kat. C (215)</button>
         <button id="btn-toggle-highlight" onclick="toggleTriggerHighlight()" title="Zapíná/vypíná nápovědu klíčových slov před zodpovězením (pouze v tréninku, u zkoušky vždy vypnuto)"></button>
+        <button id="btn-export-progress" onclick="exportProgressJSON()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-sky-300 border border-slate-700 hover:bg-slate-700 transition" title="Stáhne zálohu tvého postupu a štítků (Lehká/Obtížná/WTF) jako JSON soubor">
+          ⬇️ Export JSON
+        </button>
+        <button id="btn-import-progress" onclick="triggerImportProgressJSON()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-emerald-300 border border-slate-700 hover:bg-slate-700 transition" title="Nahraje zálohu postupu a štítků z JSON souboru">
+          ⬆️ Import JSON
+        </button>
+        <input id="import-progress-file" type="file" accept=".json,application/json" class="hidden" onchange="importProgressJSON(event)" />
         <button id="github-sync-badge" onclick="forceGitHubCommit()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition" title="Kliknutím okamžitě uložíš a odešleš aktuální stav jako commit na GitHub (navif1/vmp-kapitan)">
           ☁️ GitHub: Auto-commit ZAP
         </button>
@@ -346,8 +353,8 @@
 
   </main>
 
-  <script src="tricks.js?v=11"></script>
-  <script src="questions.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="tricks.js?v=12"></script>
+  <script src="questions.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

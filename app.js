@@ -1356,6 +1356,82 @@ window.resetAllProgress = function() {
   }
 };
 
+window.exportProgressJSON = function() {
+  const payload = {
+    app: "vmp-kapitan",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    storageKey: STORAGE_KEY,
+    state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `vmp-kapitan-postup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+window.triggerImportProgressJSON = function() {
+  const input = document.getElementById("import-progress-file");
+  if (!input) return;
+  input.value = "";
+  input.click();
+};
+
+window.importProgressJSON = function(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      const incoming = parsed && typeof parsed === "object" && parsed.state && typeof parsed.state === "object"
+        ? parsed.state
+        : parsed;
+
+      if (!incoming || typeof incoming !== "object" || !incoming.progress || typeof incoming.progress !== "object") {
+        alert("Soubor neobsahuje platnou zálohu postupu VMP Kapitán.");
+        return;
+      }
+
+      const entries = Object.values(incoming.progress);
+      const taggedCount = entries.filter(p => p && p.impression).length;
+      const attemptedCount = entries.filter(p => p && p.attempts > 0).length;
+
+      const ok = confirm(
+        `Nahrát zálohu ze souboru "${file.name}"?\n\n` +
+        `• Záznamů v křivce učení: ${entries.length} (procvičených: ${attemptedCount})\n` +
+        `• Oštítkovaných otázek (Lehká / Obtížná / WTF): ${taggedCount}\n\n` +
+        `Pozor: tímto se přepíše aktuální postup v tomto prohlížeči.`
+      );
+      if (!ok) return;
+
+      state = { ...structuredClone(defaultState), ...incoming };
+      questionTrickCache.clear();
+      saveState();
+      updateSettingsUI();
+      updateImpressionSummaryCounts();
+      renderDashboard();
+      if (typeof renderCategoriesCatalog === "function") renderCategoriesCatalog();
+      if (typeof renderCurveView === "function") renderCurveView();
+      if (typeof renderTricksCatalog === "function") renderTricksCatalog();
+
+      alert(`Postup úspěšně nahrán! (Oštítkovaných otázek: ${taggedCount}, procvičených: ${attemptedCount})`);
+    } catch (err) {
+      alert("Nepodařilo se načíst JSON soubor: " + (err && err.message ? err.message : "neplatný formát"));
+    }
+  };
+  reader.readAsText(file, "utf-8");
+};
+
 function updateSettingsUI() {
   ["M", "S", "C"].forEach(cat => {
     const btn = document.getElementById(`cat-btn-${cat}`);
